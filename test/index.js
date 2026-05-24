@@ -51,6 +51,7 @@ function cleanup() {
 // These modules need newer node features
 var minVersions = {
   '@mdx-js/register': { major: 12 },
+  tsx: { major: 12 },
 };
 
 var maxVersions = {};
@@ -144,6 +145,38 @@ describe('interpret.extensions', function () {
         shell.exec('rm -r node_modules', { silent: true });
         shell.exec('rm package-lock.json', { silent: true });
         shell.exec('npm install', { silent: true });
+
+        if (module === 'tsx') {
+          var childScript = [
+            'var rechoir = require(' + JSON.stringify(require.resolve('rechoir')) + ');',
+            'var extensions = require(' +
+              JSON.stringify(path.join(__dirname, '../index.js')) +
+              ').extensions;',
+            'var fixture = ' + JSON.stringify(path.resolve(__dirname, fixture)) + ';',
+            'var expected = ' +
+              JSON.stringify({
+                default: {
+                  data: {
+                    trueKey: true,
+                    falseKey: false,
+                    subKey: {
+                      subProp: 1,
+                    },
+                  },
+                },
+              }) +
+              ';',
+            'rechoir.prepare(extensions, fixture);',
+            'var actual = require(fixture);',
+            'if (JSON.stringify(actual) !== JSON.stringify(expected)) {',
+            '  console.error(actual);',
+            '  process.exit(1);',
+            '}',
+          ].join('\n');
+
+          child.execFile(process.execPath, ['-e', childScript], done);
+          return;
+        }
 
         try {
           rechoir.prepare(extensions, fixture);
